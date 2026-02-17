@@ -1,0 +1,8 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+
+[rpc_endpoints]
+chain_a = "http://localhost:8545"
+chain_b = "http://localhost:9545"

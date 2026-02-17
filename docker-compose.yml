@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # --- CHAIN A (Settlement) ---
+  chain-a:
+    image: ghcr.io/foundry-rs/foundry
+    ports:
+      - "8545:8545"
+    command: anvil --host 0.0.0.0 --port 8545 --chain-id 1111
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8545 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # --- CHAIN B (Execution) ---
+  chain-b:
+    image: ghcr.io/foundry-rs/foundry
+    ports:
+      - "9545:9545"
+    command: anvil --host 0.0.0.0 --port 9545 --chain-id 2222
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9545 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # --- THE RELAYER ---
+  relayer:
+    build: ./relayer # Looks for the Dockerfile inside the /relayer folder
+    restart: on-failure
+    env_file: .env
+    volumes:
+      - ./relayer_data:/usr/src/app/data # Persists your SQLite/JSON database
+    depends_on:
+      chain-a:
+        condition: service_healthy
+      chain-b:
+        condition: service_healthy
